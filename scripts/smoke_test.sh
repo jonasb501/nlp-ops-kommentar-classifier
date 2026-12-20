@@ -22,4 +22,4 @@ for i in $(seq 1 10); do
 done; wait
 
 echo "== Metriken"
-curl -s "$URL/metrics/" | grep -E '^(comments_classified_total|batches_processed_total|batches_by_trigger_total|batch_size_(sum|count)|microbatch_queue_size|comments_classified_by_label_total)'
+curl -s "$URL/metrics" | grep -E '^(comments_classified_total|batches_processed_total|batches_by_trigger_total|batch_size_(sum|count)|microbatch_queue_size|comments_classified_by_label_total)'

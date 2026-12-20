@@ -4,8 +4,8 @@ import logging
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
-from prometheus_client import make_asgi_app
+from fastapi import FastAPI, HTTPException, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from app import metrics
@@ -33,7 +33,6 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="30Sekunden Kommentar-Classifier", lifespan=lifespan)
-app.mount("/metrics", make_asgi_app())  # Prometheus-Textformat (Hint aus dem Aufgabenblatt)
 
 
 class ClassifyRequest(BaseModel):
@@ -59,6 +58,13 @@ async def classify(req: ClassifyRequest) -> ClassifyResponse:
         ) from None
     metrics.REQUEST_DURATION.observe(time.perf_counter() - started)
     return ClassifyResponse(comment=req.comment, label=label, score=round(score, 4))
+
+
+@app.get("/metrics", include_in_schema=False)
+async def prometheus_metrics() -> Response:
+    """Prometheus-Textformat. Eigene Route statt app.mount(make_asgi_app()): ein Mount
+    antwortet nur unter /metrics/ und leitet GET /metrics per 307 um."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/health")

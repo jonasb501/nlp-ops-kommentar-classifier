@@ -46,7 +46,7 @@ docker compose logs -f classifier-service     # warten auf "Modell bereit."
 | Dienst | URL |
 |---|---|
 | Classifier API (Swagger UI) | http://localhost:8080/docs |
-| Metriken (Prometheus-Format) | http://localhost:8080/metrics/ |
+| Metriken (Prometheus-Format) | http://localhost:8080/metrics |
 | Prometheus | http://localhost:9090 (Status → Targets: `classifier` = UP) |
 | Grafana | http://localhost:3000/d/kommentar-classifier → Dashboard **30Sekunden – Kommentar-Classifier** (ohne Login lesbar, zum Bearbeiten: admin / admin, Passwort via `GRAFANA_ADMIN_PASSWORD` in `.env` änderbar) |
 

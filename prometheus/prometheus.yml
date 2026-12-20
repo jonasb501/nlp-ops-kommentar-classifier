@@ -3,6 +3,6 @@ global:
 
 scrape_configs:
   - job_name: "classifier"
-    metrics_path: /metrics/  # mit Slash: make_asgi_app ist unter /metrics gemountet (sonst 307-Redirect)
+    metrics_path: /metrics
     static_configs:
       - targets: ["classifier-service:8080"]
