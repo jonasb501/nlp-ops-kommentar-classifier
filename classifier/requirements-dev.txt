@@ -1,0 +1,5 @@
+# Nur für lokale Unit-Tests (ohne Modell/Torch)
+fastapi==0.136.1
+pydantic==2.13.3
+prometheus-client==0.25.0
+pytest

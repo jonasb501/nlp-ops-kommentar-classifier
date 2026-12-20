@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 5s      # kurz, damit das Dashboard während des Loadtests schnell reagiert
+
+scrape_configs:
+  - job_name: "classifier"
+    metrics_path: /metrics/  # mit Slash: make_asgi_app ist unter /metrics gemountet (sonst 307-Redirect)
+    static_configs:
+      - targets: ["classifier-service:8080"]

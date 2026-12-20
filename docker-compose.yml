@@ -1,0 +1,62 @@
+services:
+  classifier-service:
+    build: ./classifier
+    ports:
+      - "8080:8080"
+    environment:
+      MODEL_ID: "facebook/bart-large-mnli"
+      BATCH_WINDOW_MS: "200"
+      MAX_BATCH_SIZE: "8"
+      MAX_QUEUE_SIZE: "32"        # Little: ~1.6 Kommentare/s × ~20 s max. Wartezeit
+      TORCH_NUM_THREADS: "4"
+    volumes:
+      - hf-cache:/models          # Modell (~1.6 GB) nur beim ersten Start herunterladen
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,urllib.request,sys; sys.exit(0 if json.load(urllib.request.urlopen('http://localhost:8080/health'))['status']=='ok' else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - classifier-service
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}   # nur lokaler Default, per .env überschreibbar
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"     # Dashboard ohne Login ansehen (nur lokal!)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+  # Optional: Loadtest (startet nur mit --profile load)
+  k6:
+    image: grafana/k6:0.54.0
+    profiles: ["load"]
+    environment:
+      BASE_URL: http://classifier-service:8080
+    command: ["run", "/scripts/classify.js"]
+    volumes:
+      - ./loadtest:/scripts:ro
+    depends_on:
+      classifier-service:
+        condition: service_healthy
+
+volumes:
+  hf-cache:
